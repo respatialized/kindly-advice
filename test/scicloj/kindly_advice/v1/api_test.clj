@@ -33,3 +33,21 @@
   (is (= :kind/set (value->kind #{:x 9})))
   (is (= :kind/vector (value->kind [:x 9])))
   (is (= :kind/seq (value->kind '(:x 9)))))
+
+(deftest nested-kinds-test
+  (let [hiccup-vl-form
+        ^{:kindly/kind :kind/hiccup}
+        [:div {:class "basic-hiccup"} [:p "General paragraph text"]
+         [:figure
+          [:div
+           ^{:kindly/kind :kind/vega-lite}
+           {:encoding {:y    {:field "y" :type "quantitative"}
+                       :size {:value 400}
+                       :x    {:field "x" :type "quantitative"}}
+            :mark     {:type "circle" :tooltip true}
+            :data     {:values "x,y\n1,1\n2,-4\n3,9\n" :format {:type "csv"}}}]
+          [:figcaption "Custom data visualization using nested Kindly forms"]]]
+        advised-form (api/advise {:value hiccup-vl-form})]
+    (is (and (map? advised-form) (= :kind/hiccup (:kind advised-form))))
+    (let [vl-result (get-in advised-form [:value 3 1 1])]
+      (is (and (map? vl-result) (= :kind/vega-lite (:kind vl-result)))))))
